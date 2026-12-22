@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaperMind — a citable research library for AI assistants</title>
+<meta name="description" content="PaperMind indexes research PDFs into PostgreSQL + pgvector and serves them over MCP with (paper, page) citations. Explore the real retrieval evaluation interactively.">
+<meta property="og:title" content="PaperMind — research-paper RAG over MCP">
+<meta property="og:image" content="https://enoch-nemili.github.io/papermind/social-preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f2ea; --paper2: #efe9de; --card: #fffdf8; --ink: #1e1b16; --ink2: #4a453c; --muted: #7a7366; --rule: #ddd4c4; --rule2: #cbbfab;
+    --accent: #9a3324; --accent-soft: rgba(154,51,36,0.09); --good: #2f6b4f; --good-soft: rgba(47,107,79,0.12); --bad: #b23a2a;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif; --sans: Inter, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  nav { border-bottom: 1px solid var(--rule); }
+  nav .wrap { display: flex; justify-content: space-between; align-items: center; height: 58px; }
+  .mark { font: 600 20px var(--serif); letter-spacing: -0.01em; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .mark i { width: 22px; height: 26px; border: 2px solid var(--ink); border-radius: 2px 5px 5px 2px; position: relative; display: inline-block; }
+  .mark i::after { content: ""; position: absolute; left: 4px; right: 4px; top: 6px; height: 2px; background: var(--accent); box-shadow: 0 5px 0 var(--ink2), 0 10px 0 var(--ink2); }
+  .navl { display: flex; gap: 22px; font-size: 14px; } .navl a { color: var(--ink2); text-decoration: none; } .navl a:hover { color: var(--accent); }
+
+  .hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; padding: 60px 0 40px; }
+  .kicker { font: 500 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  h1 { font: 500 clamp(38px, 5.4vw, 62px)/1.02 var(--serif); letter-spacing: -0.025em; margin: 14px 0 18px; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .hero p { font-size: 17.5px; color: var(--ink2); margin: 0 0 24px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; font: 600 14px var(--sans); text-decoration: none; border: 1px solid var(--ink); color: var(--ink); background: transparent; cursor: pointer; }
+  .btn.fill { background: var(--ink); color: var(--paper); }
+  .btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .window { background: #1d1d1f; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px rgba(40,30,10,0.25), 0 0 0 1px rgba(0,0,0,0.08); min-width: 0; }
+  .window video { display: block; width: 100%; height: auto; }
+  .window .cap { background: #f3efe7; color: var(--muted); font-size: 12.5px; padding: 8px 12px; border-top: 1px solid var(--rule); }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin: 10px 0 0; }
+  .metrics div { padding: 18px 16px; border-right: 1px solid var(--rule); }
+  .metrics div:last-child { border-right: 0; }
+  .metrics b { display: block; font: 500 38px/1 var(--serif); letter-spacing: -0.02em; }
+  .metrics span { font-size: 13px; color: var(--muted); }
+
+  section { padding: 64px 0 20px; }
+  .sh { display: grid; grid-template-columns: 220px 1fr; gap: 28px; margin-bottom: 26px; }
+  .sh .num { font: 500 13px var(--mono); color: var(--accent); padding-top: 10px; border-top: 2px solid var(--ink); }
+  .sh h2 { font: 500 clamp(28px, 3.6vw, 40px)/1.1 var(--serif); letter-spacing: -0.02em; margin: 0 0 10px; }
+  .sh p { margin: 0; color: var(--ink2); max-width: 680px; }
+
+  /* Bookshelf */
+  .shelf-wrap { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 22px 22px 0; }
+  .shelf { display: flex; align-items: flex-end; gap: 6px; height: 320px; padding: 64px 6px 0; overflow-x: auto; border-bottom: 10px solid #6b4f36; box-shadow: 0 8px 0 -4px #4b3726; }
+  .book { flex: none; width: 46px; border-radius: 3px 3px 0 0; position: relative; cursor: pointer; transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .3s, filter .3s; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.92); box-shadow: inset -4px 0 0 rgba(0,0,0,0.12), inset 3px 0 0 rgba(255,255,255,0.12); }
+  .book span { writing-mode: vertical-rl; transform: rotate(180deg); font: 500 12.5px var(--serif); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 92%; }
+  .book:hover, .book:focus-visible { transform: translateY(-10px); outline: none; }
+  .book.expect { transform: translateY(-22px); box-shadow: 0 0 0 3px var(--good), 0 10px 24px rgba(47,107,79,0.35); }
+  .book.got { transform: translateY(-22px); box-shadow: 0 0 0 3px var(--bad), 0 10px 24px rgba(178,58,42,0.35); }
+  .book.expect.got { box-shadow: 0 0 0 3px var(--good), 0 10px 24px rgba(47,107,79,0.35); }
+  .book.dim { filter: grayscale(0.7) opacity(0.45); }
+  .book .flag { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); font: 600 10px var(--mono); padding: 2px 6px; border-radius: 4px; white-space: nowrap; color: #fff; }
+  .shelf-info { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 4px; font-size: 14px; color: var(--ink2); min-height: 52px; }
+  .shelf-info b { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--ink); }
+
+  /* Ask panel */
+  .ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; margin-top: 20px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; min-width: 0; }
+  .ctl { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--rule2); border-radius: 999px; padding: 3px; background: var(--paper); }
+  .seg button { border: 0; background: transparent; font: 500 13px var(--sans); color: var(--ink2); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .chk { font-size: 13px; color: var(--ink2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .chk input { accent-color: var(--accent); }
+  .qlist { max-height: 420px; overflow: auto; border-top: 1px solid var(--rule); margin: 0 -18px -18px; }
+  .q { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 10px 18px; border-bottom: 1px solid var(--rule); cursor: pointer; font-size: 14.5px; background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; font-family: inherit; color: inherit; }
+  .q:hover { background: var(--paper); }
+  .q.on { background: var(--accent-soft); }
+  .q .ic { font: 600 13px var(--mono); }
+  .q .ic.ok { color: var(--good); } .q .ic.no { color: var(--bad); }
+  .q .tag { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--rule2); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .answer h3 { font: 500 24px/1.25 var(--serif); margin: 2px 0 14px; letter-spacing: -0.01em; }
+  .answer .row { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 14.5px; }
+  .answer .row span:first-child { color: var(--muted); font-size: 13px; }
+  .verdict { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; }
+  .verdict.ok { color: var(--good); } .verdict.no { color: var(--bad); }
+  .why { margin-top: 14px; font-size: 14px; color: var(--ink2); background: var(--paper); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 0 8px 8px 0; }
+  .fine { font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+
+  /* Weight experiment */
+  .exp { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart .ax { stroke: var(--rule2); } .chart .gl { stroke: var(--rule); stroke-dasharray: 2 4; }
+  .chart text { font: 11.5px var(--mono); fill: var(--muted); }
+  .chart .ln { fill: none; stroke-width: 2.2; transition: d .5s; }
+  .chart .pt { transition: cy .5s, r .2s; cursor: pointer; }
+  .chart .sel { fill: var(--accent-soft); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin-top: 8px; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+  .mbtn { border: 1px solid var(--rule2); background: var(--paper); border-radius: 8px; padding: 6px 10px; font: 12.5px var(--mono); color: var(--ink2); cursor: pointer; }
+  .mbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .readout div { background: var(--paper); border-radius: 10px; padding: 12px; text-align: center; }
+  .readout b { display: block; font: 500 28px var(--serif); }
+  .readout span { font-size: 12px; color: var(--muted); }
+  .rule { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .rule li { counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink2); opacity: 0.35; transition: opacity .4s; }
+  .rule li.on { opacity: 1; }
+  .rule li::before { content: counter(s); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--mono); background: var(--ink); color: var(--paper); }
+  .rule li b { color: var(--ink); }
+
+  /* RRF */
+  .rrf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .rrf h4 { margin: 0 0 8px; font: 600 13px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .rlist { list-style: none; margin: 0; padding: 0; position: relative; }
+  .rlist li { display: flex; justify-content: space-between; gap: 8px; align-items: center; background: var(--paper); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13.5px; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .rlist li small { font: 11.5px var(--mono); color: var(--muted); }
+  .fused li { position: absolute; left: 0; right: 0; background: var(--card); border: 1px solid var(--rule2); }
+  .fused li.top { border-color: var(--good); background: var(--good-soft); }
+  .formula { font: 14px var(--mono); background: var(--paper); border-radius: 10px; padding: 12px 14px; margin: 14px 0; color: var(--ink2); overflow-x: auto; white-space: nowrap; }
+  .formula b { color: var(--accent); }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .note { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; }
+  .note h3 { font: 500 21px/1.2 var(--serif); margin: 0 0 8px; } .note p { margin: 0; font-size: 14.5px; color: var(--ink2); }
+  .note code, td code { font: 12.5px var(--mono); background: var(--paper2); padding: 1px 5px; border-radius: 4px; word-break: break-word; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--paper2); }
+  footer { margin-top: 60px; border-top: 1px solid var(--ink); padding: 26px 0 46px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .hero, .ask, .exp { grid-template-columns: 1fr; }
+    .sh { grid-template-columns: 1fr; gap: 10px; }
+    .grid3, .rrf { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .metrics div:nth-child(2) { border-right: 0; }
+    .navl { display: none; }
+  }
+  @media (max-width: 560px) { .wrap { padding: 0 16px; } .answer .row { grid-template-columns: 1fr; gap: 2px; } table { font-size: 13px; } th, td { padding: 9px 10px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="mark" href="#"><i></i>PaperMind</a><div class="navl"><a href="#library">Library</a><a href="#tuning">Tuning</a><a href="#fusion">Fusion</a><a href="https://github.com/Enoch-Nemili/papermind">GitHub ↗</a></div></div></nav>
+
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <div class="kicker">MCP server · hybrid RAG · pgvector</div>
+      <h1>Answers from your papers, <em>with the page number.</em></h1>
+      <p>PaperMind turns a folder of research PDFs into a searchable, citable library that any AI assistant can use through the Model Context Protocol. Claude asks; PaperMind finds the right passages and returns each with its paper and page.</p>
+      <div class="btns"><a class="btn fill" href="#library">Explore the evaluation</a><a class="btn" href="https://github.com/Enoch-Nemili/papermind">Read the code</a></div>
+    </div>
+    <figure class="window" style="margin:0">
+      <video src="demo.mp4" poster="demo-poster.jpg" autoplay muted loop playsinline aria-label="Claude Desktop answering a question about vLLM with page citations from PaperMind"></video>
+      <figcaption class="cap">Recorded in Claude Desktop: the answer cites <i>vllm-pagedattention.pdf</i> by page.</figcaption>
+    </figure>
+  </header>
+
+  <div class="metrics">
+    <div><b>78%</b><span>hit@1 on 36 labeled questions</span></div>
+    <div><b>97%</b><span>recall@5</span></div>
+    <div><b>0.841</b><span>mean reciprocal rank</span></div>
+    <div><b>59</b><span>unit, protocol and HTTP tests</span></div>
+  </div>
+
+  <section id="library">
+    <div class="sh"><div class="num">01 · The library</div><div><h2>Thirteen papers, thirty-six questions</h2><p>Each eval question was written with one correct paper in mind. Pick a question to see which book the search pulled first. Green is the paper it should find; red is what it found instead.</p></div></div>
+    <div class="shelf-wrap">
+      <div class="shelf" id="shelf" role="list" aria-label="Papers in the library"></div>
+      <div class="shelf-info" id="shelfInfo"><span>Hover a book for details. Book height shows its page count.</span></div>
+    </div>
+
+    <div class="ask">
+      <div class="panel">
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Question set"><button data-set="all" aria-pressed="true">All 36</button><button data-set="plain" aria-pressed="false">Plain English</button><button data-set="exact" aria-pressed="false">Exact terms</button></div>
+          <label class="chk"><input type="checkbox" id="missOnly">Misses only</label>
+        </div>
+        <div class="qlist" id="qlist"></div>
+      </div>
+      <div class="panel answer" id="answer" aria-live="polite">
+        <div class="ctl"><span style="font-size:13px;color:var(--muted)">Search method</span><div class="seg" role="group" aria-label="Method"><button data-m="sem" aria-pressed="true">Semantic</button><button data-m="hyb" aria-pressed="false">Hybrid (w = 1.0)</button></div></div>
+        <h3 id="aq">Pick a question</h3>
+        <div class="row"><span>Should find</span><span id="aexp">—</span></div>
+        <div class="row"><span>Ranked #1</span><span id="agot">—</span></div>
+        <div class="row"><span>Result</span><span id="ares">—</span></div>
+        <div class="why" id="awhy" hidden></div>
+        <div class="fine">Per-question results come from <a href="https://github.com/Enoch-Nemili/papermind/blob/main/evals/results.md">evals/results.md</a>, which records the #1 result for semantic search and for hybrid search at weight 1.0.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tuning">
+    <div class="sh"><div class="num">02 · Tuning</div><div><h2>Choosing the keyword weight by a rule, not by feel</h2><p>Hybrid search blends semantic and keyword rankings. Five fusion weights were measured on the labeled questions, alongside semantic-only and keyword-only search, and the winner was picked by a rule written down before the run.</p></div></div>
+    <div class="exp">
+      <div class="panel chart">
+        <div class="ctl"><div class="seg" role="group" aria-label="Dataset" id="dsSeg"><button data-ds="combined" aria-pressed="true">Combined (36)</button><button data-ds="plain English" aria-pressed="false">Plain English (26)</button><button data-ds="exact terms" aria-pressed="false">Exact terms (10)</button></div></div>
+        <svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Retrieval metrics by method"></svg>
+        <div class="legend"><span><i style="background:var(--accent)"></i>hit@1</span><span><i style="background:var(--good)"></i>recall@5</span><span><i style="background:var(--ink)"></i>MRR</span></div>
+        <div class="methods" id="methods"></div>
+      </div>
+      <div class="panel">
+        <div class="readout"><div><b id="r1">–</b><span>hit@1</span></div><div><b id="r5">–</b><span>recall@5</span></div><div><b id="rm">–</b><span>MRR</span></div></div>
+        <ol class="rule" id="rule">
+          <li><span>Rank every method by <b>MRR</b>.</span></li>
+          <li><span id="rule2">Keep methods within <b>0.02</b> of the best MRR.</span></li>
+          <li><span id="rule3">Among those, the higher <b>recall@5</b> wins.</span></li>
+        </ol>
+        <button class="btn" id="runRule" style="margin-top:12px">▶ Apply the rule</button>
+        <p class="fine" id="ruleOut">Equal-weight fusion scored slightly below semantic search alone, so keyword search became a light tiebreaker.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="fusion">
+    <div class="sh"><div class="num">03 · Fusion</div><div><h2>How two rankings become one</h2><p>Reciprocal Rank Fusion lets each search vote for a passage based on its rank, not its raw score, because cosine similarity and full-text scores aren't on the same scale. Drag the weight to see the fused order change.</p></div></div>
+    <div class="panel">
+      <div class="formula">score(passage) = 1 / (60 + rank<sub>semantic</sub>) + <b id="wv">0.5</b> × 1 / (60 + rank<sub>keyword</sub>)</div>
+      <label style="display:flex;gap:12px;align-items:center;font-size:14px;color:var(--ink2);margin-bottom:16px">Keyword weight <input type="range" id="w" min="0" max="3" step="0.1" value="0.5" style="flex:1;accent-color:var(--accent)"></label>
+      <div class="rrf">
+        <div><h4>Semantic ranks</h4><ol class="rlist" id="semL"></ol></div>
+        <div><h4>Keyword ranks</h4><ol class="rlist" id="kwL"></ol></div>
+        <div><h4>Fused result</h4><ol class="rlist fused" id="fuL"></ol></div>
+      </div>
+      <p class="fine">A toy example: each search returns its top five, six passages in all. The formula, k = 60 and the default weight of 0.5 match <code>rrf_fuse()</code> in <code>app/hybrid_search.py</code>, which also normalizes scores to 0–1 without changing the order.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><div class="num">04 · Over MCP</div><div><h2>What an assistant can do with it</h2><p>All three MCP primitives, with typed outputs. The model can read the library and add files you already placed in the inbox. It cannot delete anything or read arbitrary files.</p></div></div>
+    <div style="overflow-x:auto;border-radius:14px"><table>
+      <thead><tr><th>Kind</th><th>Name</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Tool</td><td><code>search_papers(query, k)</code></td><td>Hybrid search; returns passages with source, page, relevance and text. Read-only.</td></tr>
+        <tr><td>Tool</td><td><code>list_papers()</code></td><td>Lists the PDFs in the library. Read-only.</td></tr>
+        <tr><td>Tool</td><td><code>add_paper(filename)</code></td><td>Indexes a PDF from <code>inbox/</code> only. Idempotent and non-destructive.</td></tr>
+        <tr><td>Resource</td><td><code>papermind://library</code></td><td>JSON catalog: title, page count and size for each paper.</td></tr>
+        <tr><td>Prompt</td><td><code>answer_from_papers(question)</code></td><td>Makes the model search 1–3 times, cite (paper, p. N), and say when the library doesn't cover the question.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="sh"><div class="num">05 · Found by testing</div><div><h2>Bugs worth knowing about</h2><p>Each was found by a test or a log, fixed, and covered by a regression test or CI check.</p></div></div>
+    <div class="grid3">
+      <div class="note"><h3>DNS rebinding in Docker</h3><p>The MCP SDK only checks <code>Origin</code> when bound to loopback, and the image binds <code>0.0.0.0</code>. Any website's origin was accepted. Fixed for every bind address, with a CI check for 403.</p></div>
+      <div class="note"><h3>Path traversal on upload</h3><p>A crafted filename could write outside <code>data/</code>. Paths are now resolved and must sit directly in the allowed folder; symlink escapes are refused too.</p></div>
+      <div class="note"><h3>Dead connections after idle</h3><p>Neon auto-suspends, so the pool reused a connection the database had killed. Reproduced by restarting Postgres between queries; fixed with <code>pool_pre_ping</code> and <code>pool_recycle</code>.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>Built by Enoch Nemili · Python, MCP SDK, FastAPI, PostgreSQL + pgvector, fastembed, Docker</span><span><a href="https://github.com/Enoch-Nemili/papermind">github.com/Enoch-Nemili/papermind</a> · <a href="https://enoch-nemili.github.io/">Portfolio</a></span></div></footer>
+
+<script>
+const DATA = {"questions":[{"q":"How does self-attention work?","paper":"attention-is-all-you-need.pdf","set":"plain","sem":"t5.pdf","hyb":"t5.pdf"},{"q":"How can a model translate sentences without using a recurrent network?","paper":"attention-is-all-you-need.pdf","set":"plain","sem":"attention-is-all-you-need.pdf","hyb":"attention-is-all-you-need.pdf"},{"q":"How do you pre-train a model by hiding some words and making it guess them?","paper":"bert.pdf","set":"plain","sem":"bert.pdf","hyb":"bert.pdf"},{"q":"Why is reading text in both directions better for understanding language?","paper":"bert.pdf","set":"plain","sem":"gpt3-few-shot-learners.pdf","hyb":"gpt3-few-shot-learners.pdf"},{"q":"Does asking a model to show its reasoning step by step make it better at math word problems?","paper":"chain-of-thought.pdf","set":"plain","sem":"chain-of-thought.pdf","hyb":"chain-of-thought.pdf"},{"q":"Why do big models solve arithmetic puzzles better when the prompt includes worked examples?","paper":"chain-of-thought.pdf","set":"plain","sem":"chain-of-thought.pdf","hyb":"chain-of-thought.pdf"},{"q":"How can a search system find answer passages using learned vectors instead of keyword matching?","paper":"dense-passage-retrieval.pdf","set":"plain","sem":"dense-passage-retrieval.pdf","hyb":"dense-passage-retrieval.pdf"},{"q":"Can learned embeddings beat classic keyword search at finding Wikipedia passages that answer a question?","paper":"dense-passage-retrieval.pdf","set":"plain","sem":"bert.pdf","hyb":"dense-passage-retrieval.pdf"},{"q":"Can a huge language model do a new task just from a few examples in the prompt, without retraining?","paper":"gpt3-few-shot-learners.pdf","set":"plain","sem":"lora.pdf","hyb":"chain-of-thought.pdf"},{"q":"How well does a 175 billion parameter model do with zero, one or a few examples?","paper":"gpt3-few-shot-learners.pdf","set":"plain","sem":"gpt3-few-shot-learners.pdf","hyb":"gpt3-few-shot-learners.pdf"},{"q":"Can a smaller open model trained on more data match much bigger models?","paper":"llama.pdf","set":"plain","sem":"t5.pdf","hyb":"t5.pdf"},{"q":"What publicly available data was used to train an open foundation model?","paper":"llama.pdf","set":"plain","sem":"gpt3-few-shot-learners.pdf","hyb":"t5.pdf"},{"q":"How can I fine-tune a giant model cheaply without updating all of its weights?","paper":"lora.pdf","set":"plain","sem":"lora.pdf","hyb":"t5.pdf"},{"q":"Why can the changes made during fine-tuning be captured by small matrices?","paper":"lora.pdf","set":"plain","sem":"t5.pdf","hyb":"t5.pdf"},{"q":"How can a language model look up documents before it answers a question?","paper":"rag-original.pdf","set":"plain","sem":"gpt3-few-shot-learners.pdf","hyb":"gpt3-few-shot-learners.pdf"},{"q":"Can giving a text generator access to retrieved documents reduce made-up answers?","paper":"rag-original.pdf","set":"plain","sem":"rag-original.pdf","hyb":"rag-original.pdf"},{"q":"How do you make sentence embeddings that are fast to compare for similarity?","paper":"sentence-bert.pdf","set":"plain","sem":"sentence-bert.pdf","hyb":"sentence-bert.pdf"},{"q":"Why is comparing every pair of sentences with BERT too slow for finding similar sentences?","paper":"sentence-bert.pdf","set":"plain","sem":"sentence-bert.pdf","hyb":"sentence-bert.pdf"},{"q":"What happens if you treat every language task as turning one piece of text into another?","paper":"t5.pdf","set":"plain","sem":"t5.pdf","hyb":"t5.pdf"},{"q":"What is the Colossal Clean Crawled Corpus?","paper":"t5.pdf","set":"plain","sem":"t5.pdf","hyb":"gpt3-few-shot-learners.pdf"},{"q":"Why do LLM servers waste so much GPU memory when handling many requests?","paper":"vllm-pagedattention.pdf","set":"plain","sem":"vllm-pagedattention.pdf","hyb":"vllm-pagedattention.pdf"},{"q":"How can an LLM server handle more users at the same time on the same GPU?","paper":"vllm-pagedattention.pdf","set":"plain","sem":"vllm-pagedattention.pdf","hyb":"vllm-pagedattention.pdf"},{"q":"How can transformers spot unusual behavior in power grid data?","paper":"transformer-anomaly-detection.pdf","set":"plain","sem":"transformer-anomaly-detection.pdf","hyb":"transformer-anomaly-detection.pdf"},{"q":"Can attention-based models detect faults or attacks in electrical systems?","paper":"transformer-anomaly-detection.pdf","set":"plain","sem":"transformer-anomaly-detection.pdf","hyb":"transformer-anomaly-detection.pdf"},{"q":"How can edge devices change how much computing they use based on what a camera sees?","paper":"acsos-vision-semantic-cps.pdf","set":"plain","sem":"acsos-vision-semantic-cps.pdf","hyb":"acsos-vision-semantic-cps.pdf"},{"q":"What is semantic resource elasticity?","paper":"acsos-vision-semantic-cps.pdf","set":"plain","sem":"acsos-vision-semantic-cps.pdf","hyb":"acsos-vision-semantic-cps.pdf"},{"q":"What is PagedAttention?","paper":"vllm-pagedattention.pdf","set":"exact","sem":"vllm-pagedattention.pdf","hyb":"vllm-pagedattention.pdf"},{"q":"C4 dataset cleaning heuristics","paper":"t5.pdf","set":"exact","sem":"t5.pdf","hyb":"t5.pdf"},{"q":"LoRA rank r applied to GPT-3 query and value matrices","paper":"lora.pdf","set":"exact","sem":"lora.pdf","hyb":"lora.pdf"},{"q":"BM25 baseline top-20 retrieval accuracy on Natural Questions","paper":"dense-passage-retrieval.pdf","set":"exact","sem":"dense-passage-retrieval.pdf","hyb":"dense-passage-retrieval.pdf"},{"q":"SBERT siamese network trained on SNLI and MultiNLI","paper":"sentence-bert.pdf","set":"exact","sem":"sentence-bert.pdf","hyb":"sentence-bert.pdf"},{"q":"GSM8K accuracy with chain-of-thought prompting","paper":"chain-of-thought.pdf","set":"exact","sem":"chain-of-thought.pdf","hyb":"chain-of-thought.pdf"},{"q":"RAG-Sequence versus RAG-Token","paper":"rag-original.pdf","set":"exact","sem":"rag-original.pdf","hyb":"rag-original.pdf"},{"q":"LLaMA-13B outperforms GPT-3","paper":"llama.pdf","set":"exact","sem":"llama.pdf","hyb":"llama.pdf"},{"q":"sinusoidal positional encoding","paper":"attention-is-all-you-need.pdf","set":"exact","sem":"attention-is-all-you-need.pdf","hyb":"attention-is-all-you-need.pdf"},{"q":"next sentence prediction NSP objective","paper":"bert.pdf","set":"exact","sem":"bert.pdf","hyb":"bert.pdf"}],"tables":{"plain English":[{"method":"semantic","hit1":69,"r5":92,"mrr":0.776},{"method":"keyword","hit1":62,"r5":77,"mrr":0.688},{"method":"hybrid w=0.5","hit1":69,"r5":96,"mrr":0.779},{"method":"hybrid w=1.0","hit1":65,"r5":92,"mrr":0.759},{"method":"hybrid w=1.5","hit1":65,"r5":88,"mrr":0.758},{"method":"hybrid w=2.0","hit1":65,"r5":88,"mrr":0.765},{"method":"hybrid w=3.0","hit1":73,"r5":88,"mrr":0.804}],"exact terms":[{"method":"semantic","hit1":100,"r5":100,"mrr":1.0},{"method":"keyword","hit1":80,"r5":90,"mrr":0.831},{"method":"hybrid w=0.5","hit1":100,"r5":100,"mrr":1.0},{"method":"hybrid w=1.0","hit1":100,"r5":100,"mrr":1.0},{"method":"hybrid w=1.5","hit1":90,"r5":100,"mrr":0.95},{"method":"hybrid w=2.0","hit1":90,"r5":100,"mrr":0.95},{"method":"hybrid w=3.0","hit1":90,"r5":100,"mrr":0.925}],"combined":[{"method":"semantic","hit1":78,"r5":94,"mrr":0.838},{"method":"keyword","hit1":67,"r5":81,"mrr":0.728},{"method":"hybrid w=0.5","hit1":78,"r5":97,"mrr":0.841},{"method":"hybrid w=1.0","hit1":75,"r5":94,"mrr":0.826},{"method":"hybrid w=1.5","hit1":72,"r5":92,"mrr":0.811},{"method":"hybrid w=2.0","hit1":72,"r5":92,"mrr":0.816},{"method":"hybrid w=3.0","hit1":78,"r5":92,"mrr":0.837}]}};
+const PAPERS = [
+  { f: 'attention-is-all-you-need.pdf', t: 'Attention Is All You Need', y: 2017, p: 15, c: '#7a2e22' },
+  { f: 'bert.pdf', t: 'BERT', y: 2018, p: 16, c: '#2f4f6b' },
+  { f: 'sentence-bert.pdf', t: 'Sentence-BERT', y: 2019, p: 11, c: '#3c6e71' },
+  { f: 't5.pdf', t: 'T5: Limits of Transfer Learning', y: 2019, p: 67, c: '#5b4a7a' },
+  { f: 'gpt3-few-shot-learners.pdf', t: 'Language Models are Few-Shot Learners', y: 2020, p: 75, c: '#8a5a2b' },
+  { f: 'dense-passage-retrieval.pdf', t: 'Dense Passage Retrieval', y: 2020, p: 13, c: '#46664a' },
+  { f: 'rag-original.pdf', t: 'Retrieval-Augmented Generation', y: 2020, p: 19, c: '#6b3a55' },
+  { f: 'lora.pdf', t: 'LoRA', y: 2021, p: 26, c: '#2d5d57' },
+  { f: 'chain-of-thought.pdf', t: 'Chain-of-Thought Prompting', y: 2022, p: 43, c: '#7a6328' },
+  { f: 'llama.pdf', t: 'LLaMA', y: 2023, p: 27, c: '#4a5a7a' },
+  { f: 'vllm-pagedattention.pdf', t: 'vLLM: PagedAttention', y: 2023, p: 16, c: '#8c3b2f' },
+  { f: 'acsos-vision-semantic-cps.pdf', t: 'Semantic Resource Elasticity (ACSOS)', y: null, p: 6, c: '#55606b' },
+  { f: 'transformer-anomaly-detection.pdf', t: 'Transformer Anomaly Detection in Power Systems', y: null, p: 6, c: '#6d6650' },
+];
+const byFile = Object.fromEntries(PAPERS.map(p => [p.f, p]));
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---- shelf
+const shelf = $('shelf');
+for (const p of PAPERS) {
+  const b = document.createElement('div');
+  b.className = 'book'; b.tabIndex = 0; b.setAttribute('role', 'listitem'); b.dataset.f = p.f;
+  b.style.height = (110 + Math.min(p.p, 75) * 1.75) + 'px';
+  b.style.background = `linear-gradient(90deg, ${p.c}, ${p.c}dd 70%, ${p.c})`;
+  b.innerHTML = `<span>${esc(p.t)}</span>`;
+  b.setAttribute('aria-label', `${p.t}, ${p.p} pages`);
+  const show = () => { $('shelfInfo').innerHTML = `<span><b>${esc(p.t)}</b>${p.y ? ' · ' + p.y : ''}</span><span>${p.p} pages · <code style="font:12.5px var(--mono)">${p.f}</code> · ${DATA.questions.filter(q => q.paper === p.f).length} eval questions</span>`; };
+  b.addEventListener('mouseenter', show); b.addEventListener('focus', show);
+  shelf.appendChild(b);
+}
+
+// ---- question explorer
+let qset = 'all', method = 'sem', current = null;
+function renderList() {
+  const box = $('qlist'); box.replaceChildren();
+  const missOnly = $('missOnly').checked;
+  DATA.questions.forEach((q, i) => {
+    if (qset !== 'all' && q.set !== qset) return;
+    const hit = q[method] === q.paper;
+    if (missOnly && hit) return;
+    const b = document.createElement('button');
+    b.className = 'q' + (current === i ? ' on' : '');
+    b.innerHTML = `<span class="ic ${hit ? 'ok' : 'no'}">${hit ? '✓' : '✗'}</span><span>${esc(q.q)}</span><span class="tag">${q.set === 'exact' ? 'exact' : 'plain'}</span>`;
+    b.onclick = () => { current = i; renderList(); show(i); };
+    box.appendChild(b);
+  });
+}
+function show(i) {
+  const q = DATA.questions[i], got = q[method], hit = got === q.paper;
+  $('aq').textContent = '“' + q.q + '”';
+  $('aexp').innerHTML = `<b>${esc(byFile[q.paper].t)}</b>`;
+  $('agot').innerHTML = `<b>${esc(byFile[got].t)}</b>`;
+  $('ares').innerHTML = hit ? '<span class="verdict ok">✓ Hit at rank 1</span>' : '<span class="verdict no">✗ Miss at rank 1</span>';
+  const why = $('awhy');
+  if (!hit && got === 't5.pdf') { why.hidden = false; why.textContent = 'Long-document bias: T5 runs 67 pages and touches nearly every topic, so it wins many plain-English questions. This is tracked as an open issue.'; }
+  else if (!hit) { why.hidden = false; why.textContent = 'A near miss: the question is phrased in everyday words, and a related paper shares more of its meaning. Recall@5 shows whether the right paper still made the top five.'; }
+  else if (q.set === 'exact') { why.hidden = false; why.textContent = 'Exact technical terms: the embedding model handled all 10 of these on its own, without needing keyword search.'; }
+  else why.hidden = true;
+  document.querySelectorAll('.book').forEach(b => {
+    b.classList.remove('expect', 'got', 'dim'); b.querySelector('.flag')?.remove();
+    const f = b.dataset.f;
+    if (f === q.paper) { b.classList.add('expect'); flag(b, hit ? 'found ✓' : 'expected', 'var(--good)'); }
+    else if (f === got) { b.classList.add('got'); flag(b, 'ranked #1', 'var(--bad)'); }
+    else b.classList.add('dim');
+  });
+}
+function flag(b, text, color) { const s = document.createElement('i'); s.className = 'flag'; s.style.fontStyle = 'normal'; s.style.background = color; s.textContent = text; b.appendChild(s); }
+document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { qset = b.dataset.set; document.querySelectorAll('[data-set]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); });
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { method = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); if (current != null) show(current); });
+$('missOnly').onchange = renderList;
+renderList();
+show(0); current = 0; renderList();
+
+// ---- weight chart
+let ds = 'combined', selM = 'hybrid w=0.5';
+const LABEL = m => m.replace('hybrid ', '');
+function drawChart() {
+  const rows = DATA.tables[ds], W = 640, H = 300, L = 44, R = 16, T = 16, B = 40;
+  const x = i => L + i * (W - L - R) / (rows.length - 1);
+  const y = v => T + (1 - (v - 0.5) / 0.5) * (H - T - B);
+  const svg = $('chart');
+  let s = '';
+  [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(v => { s += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`; });
+  const si = rows.findIndex(r => r.method === selM);
+  if (si >= 0) s += `<rect class="sel" x="${x(si) - 26}" y="${T - 6}" width="52" height="${H - T - B + 12}" rx="8"/>`;
+  rows.forEach((r, i) => { s += `<text x="${x(i)}" y="${H - 14}" text-anchor="middle" style="fill:${r.method === selM ? 'var(--ink)' : 'var(--muted)'};font-weight:${r.method === selM ? 600 : 400}">${LABEL(r.method)}</text>`; });
+  const series = [['hit1', 'var(--accent)', v => v / 100], ['r5', 'var(--good)', v => v / 100], ['mrr', 'var(--ink)', v => v]];
+  for (const [k, c, f] of series) {
+    s += `<path class="ln" stroke="${c}" d="${rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(Math.max(0.5, f(r[k])))).join(' ')}"/>`;
+    rows.forEach((r, i) => { s += `<circle class="pt" data-m="${r.method}" cx="${x(i)}" cy="${y(Math.max(0.5, f(r[k])))}" r="${r.method === selM ? 5.5 : 3.5}" fill="${c}"/>`; });
+  }
+  svg.innerHTML = s;
+  svg.querySelectorAll('.pt').forEach(p => p.addEventListener('click', () => pick(p.dataset.m)));
+  const m = $('methods'); m.replaceChildren();
+  rows.forEach(r => { const b = document.createElement('button'); b.className = 'mbtn'; b.textContent = r.method; b.setAttribute('aria-pressed', r.method === selM); b.onclick = () => pick(r.method); m.appendChild(b); });
+  const sel = rows.find(r => r.method === selM) || rows[0];
+  $('r1').textContent = sel.hit1 + '%'; $('r5').textContent = sel.r5 + '%'; $('rm').textContent = sel.mrr.toFixed(3);
+}
+function pick(m) { selM = m; drawChart(); }
+document.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { ds = b.dataset.ds; document.querySelectorAll('[data-ds]').forEach(x => x.setAttribute('aria-pressed', x === b)); resetRule(); drawChart(); });
+function resetRule() { document.querySelectorAll('#rule li').forEach(li => li.classList.remove('on')); }
+$('runRule').onclick = async () => {
+  const rows = DATA.tables[ds].filter(r => r.method.startsWith('hybrid') || r.method === 'semantic' || r.method === 'keyword');
+  const lis = document.querySelectorAll('#rule li'); resetRule();
+  const best = rows.reduce((a, b) => b.mrr > a.mrr ? b : a);
+  lis[0].classList.add('on'); pick(best.method); await new Promise(r => setTimeout(r, 700));
+  const close = rows.filter(r => best.mrr - r.mrr <= 0.02 + 1e-9);
+  $('rule2').innerHTML = `Within <b>0.02</b> of ${best.mrr.toFixed(3)}: ${close.map(r => `<b>${r.method}</b> (${r.mrr.toFixed(3)})`).join(', ')}.`;
+  lis[1].classList.add('on'); await new Promise(r => setTimeout(r, 700));
+  const win = close.reduce((a, b) => b.r5 > a.r5 ? b : a);
+  const ties = close.filter(r => r.r5 === win.r5);
+  $('rule3').innerHTML = ties.length > 1 ? `Tie on recall@5 (${win.r5}%) between ${ties.map(r => `<b>${r.method}</b>`).join(', ')}: all equally good here.` : `Highest recall@5 among them: <b>${win.method}</b> at <b>${win.r5}%</b>.`;
+  lis[2].classList.add('on'); pick(win.method);
+  $('ruleOut').innerHTML = ds === 'combined' ? `Winner on all 36 questions: <b>${win.method}</b>, the shipped default.` : `On this subset the rule picks <b>${win.method}</b>. The shipped default was chosen on the combined set.`;
+};
+drawChart();
+
+// ---- RRF toy
+const SEM = ['LoRA', 'T5', 'GPT-3', 'Sentence-BERT', 'DPR'];
+const KW = ['T5', 'DPR', 'LoRA', 'BERT', 'GPT-3'];
+function rrf() {
+  const w = parseFloat($('w').value); $('wv').textContent = w.toFixed(1);
+  const names = [...new Set([...SEM, ...KW])];
+  const sc = names.map(n => {
+    const rs = SEM.indexOf(n), rk = KW.indexOf(n);
+    return { n, s: (rs >= 0 ? 1 / (60 + rs + 1) : 0) + (rk >= 0 ? w / (60 + rk + 1) : 0), rs, rk };
+  }).sort((a, b) => b.s - a.s);
+  const fl = $('fuL');
+  if (!fl.children.length) names.forEach(n => { const li = document.createElement('li'); li.dataset.n = n; fl.appendChild(li); });
+  fl.style.height = (names.length * 44) + 'px';
+  sc.forEach((r, i) => {
+    const li = fl.querySelector(`[data-n="${r.n}"]`);
+    li.style.transform = `translateY(${i * 44}px)`;
+    li.className = i === 0 ? 'top' : '';
+    li.innerHTML = `<span>${i + 1}. ${r.n}</span><small>${r.s.toFixed(4)}</small>`;
+  });
+}
+$('semL').innerHTML = SEM.map((n, i) => `<li><span>${i + 1}. ${n}</span><small>1/${61 + i}</small></li>`).join('');
+$('kwL').innerHTML = KW.map((n, i) => `<li><span>${i + 1}. ${n}</span><small>1/${61 + i}</small></li>`).join('');
+$('w').oninput = rrf; rrf();
+</script>
+</body>
+</html>

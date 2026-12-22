@@ -10,6 +10,8 @@
 ![Docker](https://img.shields.io/badge/Docker-non--root-2496ED)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
+**[▶ Try the live demo](https://enoch-nemili.github.io/papermind/)**: explore the 36-question retrieval eval, the fusion-weight decision and Reciprocal Rank Fusion interactively.
+
 ![PaperMind answering in Claude Desktop with page citations](docs/demo.gif)
 
 ## Highlights
