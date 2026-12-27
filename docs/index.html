@@ -8,26 +8,17 @@
 <meta property="og:title" content="PaperMind — research-paper RAG over MCP">
 <meta property="og:image" content="https://enoch-nemili.github.io/papermind/social-preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/theme.css">
 </head>
 <body>
-<nav><div class="wrap"><a class="mark" href="#"><i></i>PaperMind</a><div class="navl"><a href="#library">Library</a><a href="#tuning">Tuning</a><a href="#fusion">Fusion</a><a href="https://github.com/Enoch-Nemili/papermind">GitHub ↗</a></div></div></nav>
-
-<main class="wrap">
-  <header class="hero">
-    <div>
-      <div class="kicker">MCP server · hybrid RAG · pgvector</div>
-      <h1>Answers from your papers, <em>with the page number.</em></h1>
-      <p>PaperMind turns a folder of research PDFs into a searchable, citable library that any AI assistant can use through the Model Context Protocol. Claude asks; PaperMind finds the right passages and returns each with its paper and page.</p>
-      <div class="btns"><a class="btn fill" href="#library">Explore the evaluation</a><a class="btn" href="https://github.com/Enoch-Nemili/papermind">Read the code</a></div>
-    </div>
-    <figure class="window" style="margin:0">
+<nav class="topnav" aria-label="Page"><a class="me" href="https://enoch-nemili.github.io/">Enoch Das Nemili</a><div><a href="#library">The library</a><a href="#tuning">Tuning</a><a href="#fusion">Fusion</a><a class="gh" href="https://github.com/Enoch-Nemili/papermind">GitHub</a></div></nav>
+<header class="cat"><div class="top-hero"><div><h1>Ask a question. <em>Get the right paper.</em></h1><p>PaperMind helps AI assistants search research papers and say which page the answer came from. Pick a question and watch what it pulls.</p><div class="asks"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button><button type="button" class="more">Show me other questions</button></div></div><div class="drawer" aria-label="A drawer of 13 papers. Drag to flip through."><div class="rack" id="rack"></div><div class="front3"><div class="plate"><p id="plate" aria-live="polite">Drag to flip through, or ask a question.</p></div></div></div></div></header>
+<main class="wrap"><figure class="window" style="margin:0">
       <video src="demo.mp4" poster="demo-poster.jpg" autoplay muted loop playsinline aria-label="Claude Desktop answering a question about vLLM with page citations from PaperMind"></video>
       <figcaption class="cap">Recorded in Claude Desktop: the answer cites <i>vllm-pagedattention.pdf</i> by page.</figcaption>
     </figure>
-  </header>
-
   <div class="metrics">
     <div><b>78%</b><span>hit@1 on 36 labeled questions</span></div>
     <div><b>97%</b><span>recall@5</span></div>
@@ -126,6 +117,7 @@
 
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/hero.js"></script>
 <script src="https://enoch-nemili.github.io/projects.js" defer></script>
 </body>
 </html>
