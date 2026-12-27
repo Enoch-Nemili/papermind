@@ -1,4 +1,15 @@
-# PaperMind — Research-Paper RAG, as an MCP Server and a Web App
+<!-- top -->
+<a href="https://enoch-nemili.github.io/papermind/"><img src="docs/social-preview.png" alt="PaperMind" width="100%"></a>
+
+# PaperMind
+
+Gives AI assistants like Claude a library of research papers they can search and cite.
+
+**Result:** the right paper is in the top 5 results 97% of the time.
+
+**[Open the website](https://enoch-nemili.github.io/papermind/)** · [All my projects](https://enoch-nemili.github.io/)
+
+---
 
 **Give any AI assistant a searchable, citable library of research papers.** PaperMind indexes PDFs into PostgreSQL + pgvector and exposes them through the **Model Context Protocol (MCP)**, so Claude Desktop (or any MCP client) can search your papers and answer with *(paper, page)* citations. The same retrieval also powers a FastAPI web app.
 
