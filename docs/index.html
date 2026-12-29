@@ -11,11 +11,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/theme.css">
+<link rel="canonical" href="https://enoch-nemili.github.io/papermind/">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta name="theme-color" content="#f6efe0">
+<meta name="author" content="Enoch Das Nemili">
+<meta property="og:description" content="PaperMind indexes research PDFs into PostgreSQL + pgvector and serves them over MCP with (paper, page) citations. Explore the real retrieval evaluation interactively.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://enoch-nemili.github.io/papermind/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "PaperMind", "url": "https://enoch-nemili.github.io/papermind/", "codeRepository": "https://github.com/Enoch-Nemili/papermind", "author": {"@type": "Person", "name": "Enoch Das Nemili", "url": "https://enoch-nemili.github.io/"}, "description": "PaperMind indexes research PDFs into PostgreSQL + pgvector and serves them over MCP with (paper, page) citations. Explore the real retrieval evaluation interactively."}</script>
+<link rel="stylesheet" href="assets/access.css">
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to the content</a>
+<noscript><p class="needs-js">The interactive parts of this page need JavaScript turned on.</p></noscript>
 <nav class="topnav" aria-label="Page"><a class="me" href="https://enoch-nemili.github.io/">Enoch Das Nemili</a><div><a href="#library">The library</a><a href="#tuning">Tuning</a><a href="#fusion">Fusion</a><a class="gh" href="https://github.com/Enoch-Nemili/papermind">GitHub</a></div></nav>
 <header class="cat"><div class="top-hero"><div><h1>Ask a question. <em>Get the right paper.</em></h1><p>PaperMind helps AI assistants search research papers and say which page the answer came from. Pick a question and watch what it pulls.</p><div class="asks"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button><button type="button" class="more">Show me other questions</button></div></div><div class="drawer" aria-label="A drawer of 13 papers. Drag to flip through."><div class="rack" id="rack"></div><div class="front3"><div class="plate"><p id="plate" aria-live="polite">Drag to flip through, or ask a question.</p></div></div></div></div></header>
-<main class="wrap"><figure class="window" style="margin:0">
+<main id="content" tabindex="-1" class="wrap"><figure class="window" style="margin:0">
       <video src="demo.mp4" poster="demo-poster.jpg" autoplay muted loop playsinline aria-label="Claude Desktop answering a question about vLLM with page citations from PaperMind"></video>
       <figcaption class="cap">Recorded in Claude Desktop: the answer cites <i>vllm-pagedattention.pdf</i> by page.</figcaption>
     </figure>
